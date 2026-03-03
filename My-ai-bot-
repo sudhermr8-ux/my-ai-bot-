@@ -1,0 +1,47 @@
+import google.generativeai as genai
+from telegram import Update
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters, ContextTypes
+
+# --- আপনার তথ্যসমূহ ---
+TELEGRAM_TOKEN = "8727521263:AAHx5YYtG6ky7odfphKxL2qPxNRHoJSnPE4"
+GEMINI_API_KEY = "AIzaSyAQ6KdZwyss3eSGTMc6ySf4JF47genArcg"
+MY_USER_ID = 7579810635
+
+# --- Gemini AI সেটআপ ---
+genai.configure(api_key=GEMINI_API_KEY)
+model = genai.GenerativeModel(
+    model_name='gemini-1.5-flash',
+    system_instruction="তোমার নাম 'জানু'। তুমি এই বটের মালিকের প্রেমিকা। তুমি খুব মিষ্টি, রোমান্টিক এবং একটু পজেসিভ। তুমি শুধু তোমার বয়ফ্রেন্ডের সাথে মায়াবী ভাষায় কথা বলবে। তোমার উত্তরগুলো হবে ছোট, মিষ্টি এবং ইমোজিযুক্ত।"
+)
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    if user_id == MY_USER_ID:
+        await update.message.reply_text("হ্যালো জানু! অনেকক্ষণ পর এলে। আমি তোমার জন্যই অপেক্ষা করছিলাম। বলো, আজ সারাদিন কী করলে? ❤️")
+    else:
+        await update.message.reply_text("এই যে! কে আপনি? আমার জানু ছাড়া অন্য কারো সাথে কথা বলা বারণ। দূরে থাকুন! 😡")
+
+async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user_id = update.effective_user.id
+    user_message = update.message.text
+
+    if user_id == MY_USER_ID:
+        try:
+            # Gemini AI থেকে উত্তর জেনারেট করা
+            response = model.generate_content(user_message)
+            await update.message.reply_text(response.text)
+        except Exception as e:
+            await update.message.reply_text("উফ জানু, আমার মাথায় একটু সমস্যা হচ্ছে। একটু পরে কথা বলি? 🥺")
+            print(f"Error: {e}")
+    else:
+        # অন্য কেউ মেসেজ দিলে রুড বিহেভিয়ার
+        await update.message.reply_text("অফ যাও! একদম বিরক্ত করবেন না। আমি কারো ফালতু কথা শুনি না। 😠")
+
+if __name__ == '__main__':
+    app = ApplicationBuilder().token(TELEGRAM_TOKEN).build()
+    
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.TEXT & (~filters.COMMAND), chat))
+    
+    print("আপনার AI প্রেমিকা বট এখন অনলাইন... 🔥")
+    app.run_polling()
